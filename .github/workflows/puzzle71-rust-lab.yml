@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: puzzle71-rust-lab
+        working-directory: puzzle71-rust-lab/puzzle71-rust-lab
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo check
+      - run: cargo test --all-targets
