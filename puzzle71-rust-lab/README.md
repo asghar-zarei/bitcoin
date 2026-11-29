@@ -11,11 +11,17 @@ A small Axum service scaffold for reproducible Bitcoin Puzzle 71 research.
 
 ## Run
 
+From this directory:
+
 ```bash
-cargo run --release
+cargo test --all-targets
+cargo run --release -- range
+cargo run --release -- derive <private-key-hex>
+cargo run --release -- verify <private-key-hex>
+cargo run --release -- serve
 ```
 
-Set `PORT` to override the default port (8080).
+`derive` and `verify` use compressed secp256k1 public keys and mainnet P2PKH addresses. `verify` defaults to the Puzzle 71 target; it does not search for a key. Set `PORT` to override the server port (default 8080).
 
 ## Endpoints
 
@@ -27,4 +33,4 @@ Set `PORT` to override the default port (8080).
 
 The target address exposes HASH160 but not the public key. Do not claim that Pollard Kangaroo applies directly without a public key. Candidate-generator hypotheses must be tested against the published solved-puzzle reference keys before any candidate is considered credible. Never publish or report a private key unless its derived address has been independently verified against the target.
 
-This is an API scaffold, not a key-search engine. No brute-force operation is performed by the web server.
+This is an API and address-validation scaffold, not a key-search engine. No brute-force operation is performed by the web server. The known-vector unit test checks private key 1 against its established compressed P2PKH address.
