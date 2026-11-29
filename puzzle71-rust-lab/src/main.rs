@@ -42,6 +42,18 @@ fn address_from_secret(hex_key: &str) -> Result<String, String> {
     Ok(bs58::encode(payload).into_string())
 }
 
+fn compressed_wif_from_secret(hex_key: &str) -> Result<String, String> {
+    let secret = decode_hex(hex_key)?;
+    SecretKey::from_slice(&secret).map_err(|e| format!("invalid secp256k1 secret: {e}"))?;
+    let mut payload = Vec::with_capacity(38);
+    payload.push(0x80);
+    payload.extend_from_slice(&secret);
+    payload.push(0x01);
+    let checksum = Sha256::digest(Sha256::digest(&payload));
+    payload.extend_from_slice(&checksum[..4]);
+    Ok(bs58::encode(payload).into_string())
+}
+
 async fn health() -> Json<Value> {
     Json(json!({"status":"ok","project":"puzzle71-rust-lab"}))
 }
@@ -133,6 +145,9 @@ mod tests {
             let derived = address_from_secret(private_key)
                 .unwrap_or_else(|e| panic!("puzzle {puzzle} has invalid key: {e}"));
             assert_eq!(derived, expected_address, "address mismatch for puzzle {puzzle}");
+            let derived_wif = compressed_wif_from_secret(private_key)
+                .unwrap_or_else(|e| panic!("puzzle {puzzle} has invalid WIF input: {e}"));
+            assert_eq!(derived_wif, fields[4], "compressed WIF mismatch for puzzle {puzzle}");
             checked += 1;
         }
         assert_eq!(checked, 6, "expected six reference rows");
