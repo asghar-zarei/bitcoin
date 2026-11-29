@@ -5,5 +5,9 @@ edition = "2021"
 
 [dependencies]
 axum = "0.8"
+bs58 = "0.5"
+ripemd = "0.1"
+secp256k1 = "0.29"
 serde_json = "1"
+sha2 = "0.10"
 tokio = { version = "1", features = ["full"] }
