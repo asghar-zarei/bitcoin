@@ -94,3 +94,21 @@ async fn main() {
     let listener = TcpListener::bind(format!("0.0.0.0:{port}")).await.expect("failed to bind listener");
     axum::serve(listener, app).await.expect("server error");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compressed_p2pkh_known_vector_private_key_one() {
+        assert_eq!(
+            address_from_secret("0000000000000000000000000000000000000000000000000000000000000001").unwrap(),
+            "1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH"
+        );
+    }
+
+    #[test]
+    fn puzzle_71_interval_has_exactly_seventy_bits() {
+        assert_eq!(RANGE_END_EXCLUSIVE - RANGE_START, 1u128 << 70);
+    }
+}
