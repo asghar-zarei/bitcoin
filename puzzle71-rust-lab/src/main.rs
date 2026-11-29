@@ -111,4 +111,23 @@ mod tests {
     fn puzzle_71_interval_has_exactly_seventy_bits() {
         assert_eq!(RANGE_END_EXCLUSIVE - RANGE_START, 1u128 << 70);
     }
+
+    #[test]
+    fn published_reference_keys_derive_their_listed_addresses() {
+        let data = include_str!("../data/reference_keys.csv");
+        let mut checked = 0usize;
+        for (line_no, line) in data.lines().enumerate().skip(1) {
+            if line.trim().is_empty() { continue; }
+            let fields: Vec<&str> = line.split(',').collect();
+            assert_eq!(fields.len(), 7, "malformed CSV at line {}", line_no + 1);
+            let puzzle = fields[0];
+            let expected_address = fields[1];
+            let private_key = fields[2];
+            let derived = address_from_secret(private_key)
+                .unwrap_or_else(|e| panic!("puzzle {puzzle} has invalid key: {e}"));
+            assert_eq!(derived, expected_address, "address mismatch for puzzle {puzzle}");
+            checked += 1;
+        }
+        assert_eq!(checked, 6, "expected six reference rows");
+    }
 }
