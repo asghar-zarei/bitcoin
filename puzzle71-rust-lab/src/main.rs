@@ -1,41 +1,96 @@
-use std::env;
+use std::{env, process};
 
 use axum::{routing::get, Json, Router};
+use bs58;
+use ripemd::Ripemd160;
+use secp256k1::{PublicKey, Secp256k1, SecretKey};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use tokio::net::TcpListener;
 
+const TARGET_ADDRESS: &str = "1PWo3JeB9jrGwfHDNpdGK54CRas7fsVzXU";
+const RANGE_START: u128 = 1u128 << 70;
+const RANGE_END_EXCLUSIVE: u128 = 1u128 << 71;
+
+fn decode_hex(s: &str) -> Result<Vec<u8>, String> {
+    let s = s.trim_start_matches("0x");
+    if s.len() % 2 != 0 { return Err("hex input must have even length".into()); }
+    (0..s.len()).step_by(2).map(|i| {
+        u8::from_str_radix(&s[i..i+2], 16).map_err(|_| format!("invalid hex at byte {i}"))
+    }).collect()
+}
+
+fn address_from_secret(hex_key: &str) -> Result<String, String> {
+    let bytes = decode_hex(hex_key)?;
+    let secret = SecretKey::from_slice(&bytes).map_err(|e| format!("invalid secp256k1 secret: {e}"))?;
+    let secp = Secp256k1::new();
+    let public = PublicKey::from_secret_key(&secp, &secret);
+    let sha = Sha256::digest(public.serialize());
+    let hash160 = Ripemd160::digest(sha);
+    let mut payload = Vec::with_capacity(25);
+    payload.push(0x00);
+    payload.extend_from_slice(&hash160);
+    let checksum = Sha256::digest(Sha256::digest(&payload));
+    payload.extend_from_slice(&checksum[..4]);
+    Ok(bs58::encode(payload).into_string())
+}
+
 async fn health() -> Json<Value> {
-    Json(json!({
-        "status": "ok",
-        "project": "puzzle71-rust-lab",
-        "purpose": "research harness; no private-key search is performed by this server"
-    }))
+    Json(json!({"status":"ok","project":"puzzle71-rust-lab"}))
 }
 
 async fn target() -> Json<Value> {
     Json(json!({
-        "puzzle": 71,
-        "address": "1PWo3JeB9jrGwfHDNpdGK54CRas7fsVzXU",
-        "range_start_hex": "400000000000000000",
-        "range_end_hex_exclusive": "800000000000000000",
-        "range_bits": 70,
-        "status": "unsolved"
+        "puzzle":71,
+        "address":TARGET_ADDRESS,
+        "range_start_hex":format!("{RANGE_START:018x}"),
+        "range_end_exclusive_hex":format!("{RANGE_END_EXCLUSIVE:018x}"),
+        "candidate_count":(RANGE_END_EXCLUSIVE-RANGE_START).to_string(),
+        "status":"unsolved"
     }))
+}
+
+fn cli() {
+    let args: Vec<String> = env::args().collect();
+    match args.get(1).map(String::as_str) {
+        Some("derive") | Some("verify") => {
+            let Some(key) = args.get(2) else {
+                eprintln!("Usage: puzzle71-rust-lab derive <private-key-hex> | verify <private-key-hex> [expected-address]");
+                process::exit(2);
+            };
+            match address_from_secret(key) {
+                Ok(address) => {
+                    println!("address={address}");
+                    if args[1] == "verify" {
+                        let expected = args.get(3).map(String::as_str).unwrap_or(TARGET_ADDRESS);
+                        println!("expected={expected}");
+                        println!("match={}", address == expected);
+                    }
+                }
+                Err(e) => { eprintln!("error: {e}"); process::exit(1); }
+            }
+        }
+        Some("range") => {
+            println!("target={TARGET_ADDRESS}");
+            println!("start_decimal={RANGE_START}");
+            println!("end_exclusive_decimal={RANGE_END_EXCLUSIVE}");
+            println!("candidate_count={}", RANGE_END_EXCLUSIVE-RANGE_START);
+        }
+        _ => eprintln!("Commands: serve (default), range, derive <hex>, verify <hex> [address]"),
+    }
 }
 
 #[tokio::main]
 async fn main() {
+    if env::args().len() > 1 {
+        let cmd = env::args().nth(1).unwrap();
+        if cmd != "serve" { cli(); return; }
+    }
     let port = env::var("PORT").unwrap_or_else(|_| "8080".to_string());
     let app = Router::new()
         .route("/", get(|| async { "Puzzle 71 research service" }))
         .route("/health", get(health))
         .route("/target", get(target));
-
-    let listener = TcpListener::bind(format!("0.0.0.0:{port}"))
-        .await
-        .expect("failed to bind listener");
-
-    axum::serve(listener, app)
-        .await
-        .expect("server error");
+    let listener = TcpListener::bind(format!("0.0.0.0:{port}")).await.expect("failed to bind listener");
+    axum::serve(listener, app).await.expect("server error");
 }
