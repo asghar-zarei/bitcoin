@@ -13,10 +13,17 @@ const RANGE_START: u128 = 1u128 << 70;
 const RANGE_END_EXCLUSIVE: u128 = 1u128 << 71;
 
 fn decode_hex(s: &str) -> Result<Vec<u8>, String> {
-    let s = s.trim_start_matches("0x");
-    if s.len() % 2 != 0 { return Err("hex input must have even length".into()); }
-    (0..s.len()).step_by(2).map(|i| {
-        u8::from_str_radix(&s[i..i+2], 16).map_err(|_| format!("invalid hex at byte {i}"))
+    let raw = s.trim_start_matches("0x");
+    if raw.is_empty() || raw.len() > 64 {
+        return Err("private key must contain 1 to 64 hex digits".into());
+    }
+    if !raw.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("private key contains non-hex characters".into());
+    }
+    let normalized = format!("{:0>64}", raw);
+    (0..64).step_by(2).map(|i| {
+        u8::from_str_radix(&normalized[i..i+2], 16)
+            .map_err(|_| format!("invalid hex at byte {i}"))
     }).collect()
 }
 
@@ -102,7 +109,7 @@ mod tests {
     #[test]
     fn compressed_p2pkh_known_vector_private_key_one() {
         assert_eq!(
-            address_from_secret("0000000000000000000000000000000000000000000000000000000000000001").unwrap(),
+            address_from_secret("1").unwrap(),
             "1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH"
         );
     }
