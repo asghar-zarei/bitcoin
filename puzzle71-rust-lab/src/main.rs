@@ -152,4 +152,34 @@ mod tests {
         }
         assert_eq!(checked, 6, "expected six reference rows");
     }
+    #[test]
+    fn address_only_reference_set_has_expected_ids_and_valid_base58check() {
+        let data = include_str!("../data/reference_addresses_solved_1_135.csv");
+        let mut puzzle_ids = Vec::<u16>::new();
+        let mut seen_addresses = std::collections::HashSet::<String>::new();
+
+        for (line_no, line) in data.lines().enumerate().skip(1) {
+            if line.trim().is_empty() { continue; }
+            let fields: Vec<&str> = line.split(',').collect();
+            assert_eq!(fields.len(), 4, "malformed address CSV at line {}", line_no + 1);
+            let puzzle: u16 = fields[0].parse()
+                .unwrap_or_else(|_| panic!("invalid puzzle number at line {}", line_no + 1));
+            let address = fields[1];
+            let decoded = bs58::decode(address).into_vec()
+                .unwrap_or_else(|e| panic!("invalid Base58 address for puzzle {puzzle}: {e}"));
+            assert_eq!(decoded.len(), 25, "wrong decoded address length for puzzle {puzzle}");
+            assert_eq!(decoded[0], 0x00, "expected mainnet P2PKH version for puzzle {puzzle}");
+            let checksum = Sha256::digest(Sha256::digest(&decoded[..21]));
+            assert_eq!(&decoded[21..], &checksum[..4], "Base58Check checksum mismatch for puzzle {puzzle}");
+            assert!(seen_addresses.insert(address.to_string()), "duplicate address for puzzle {puzzle}");
+            puzzle_ids.push(puzzle);
+        }
+
+        let expected_ids: Vec<u16> = (1..=37)
+            .chain(39..=70)
+            .chain((75..=135).step_by(5))
+            .collect();
+        assert_eq!(puzzle_ids, expected_ids, "reference puzzle IDs are incomplete, duplicated, or out of order");
+        assert_eq!(puzzle_ids.len(), 82, "expected 82 solved public address references");
+    }
 }
