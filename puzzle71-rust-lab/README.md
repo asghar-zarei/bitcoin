@@ -34,3 +34,10 @@ cargo run --release -- serve
 The target address exposes HASH160 but not the public key. Do not claim that Pollard Kangaroo applies directly without a public key. Candidate-generator hypotheses must be tested against the published solved-puzzle reference keys before any candidate is considered credible. Never publish or report a private key unless its derived address has been independently verified against the target.
 
 This is an API and address-validation scaffold, not a key-search engine. No brute-force operation is performed by the web server. The known-vector unit test checks private key 1 against its established compressed P2PKH address.
+
+## Public solved-reference set
+
+- `data/reference_addresses_solved_1_135.csv` contains 82 address-only references: puzzles 1–37, 39–70, and 75, 80, ..., 135. Puzzle 38 is excluded because it is the test pool; Puzzle 71 is unsolved.
+- The CSV intentionally contains no private keys, WIFs, mnemonics, or seed material.
+- A Rust unit test checks the expected puzzle-number sequence, unique addresses, mainnet P2PKH version byte, and Base58Check checksums.
+- See [the complete public-reference audit](analysis/complete-public-reference-audit.md) for scope and validation limitations.
