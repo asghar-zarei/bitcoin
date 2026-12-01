@@ -27,7 +27,13 @@ Using the natural hexadecimal representation of each integer (without fixed-widt
 - The claim that no key repeats the same adjacent pair is **false**: repeated pairs occur in puzzles #32, #37, #44, #49, #55, #58, #63, #66 and #67.
 - No key contains `66`, `99`, `aa` or `dd`.
 
-A reproducible Monte Carlo calibration is included in the script. It generates random integers with the exact same bit lengths and forced top bit, then measures how often the same post-hoc visual rules occur. These visual absences are not a proven generator fingerprint: many patterns can be selected after inspecting a dataset, and a rare coincidence does not identify a wallet, seed, or derivation algorithm. They must not be used as hard filters for a key search without independent evidence.
+A reproducible Monte Carlo calibration (200,000 simulated 69-key sets, same bit lengths and forced top bit) estimated:
+
+- No triple anywhere: 15.393%
+- No `66`, `99`, `aa` or `dd` double anywhere: 0.033%
+- No repeated adjacent pair anywhere: 0.0005%
+
+These are approximate simulation frequencies, not p-values for a pre-registered hypothesis. The digit set was selected after inspecting the keys, so multiple-testing / selection bias applies. The absence is worth recording, but it does not identify a wallet, seed, or derivation algorithm and must not be used as a hard key-search filter without independent evidence.
 
 ## Low-bit affine recurrence check
 
