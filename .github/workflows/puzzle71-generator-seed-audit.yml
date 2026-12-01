@@ -6,6 +6,10 @@ on:
     paths:
       - ".github/workflows/puzzle71-generator-seed-audit.yml"
       - "puzzle71-rust-lab/analysis/**"
+  pull_request:
+    paths:
+      - ".github/workflows/puzzle71-generator-seed-audit.yml"
+      - "puzzle71-rust-lab/analysis/**"
   workflow_dispatch:
 
 jobs:
