@@ -1,4 +1,4 @@
-use std::{env, process};
+use std::{env, fs, process};
 
 use axum::{routing::get, Json, Router};
 use bs58;
@@ -54,6 +54,71 @@ fn compressed_wif_from_secret(hex_key: &str) -> Result<String, String> {
     Ok(bs58::encode(payload).into_string())
 }
 
+
+fn secret_hex_from_api(value: &str) -> Result<String, String> {
+    let trimmed = value.trim();
+    let hex = trimmed.trim_start_matches("0x");
+    if !hex.is_empty() && hex.len() <= 64 && hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Ok(hex.to_string());
+    }
+
+    let decoded = bs58::decode(trimmed).into_vec()
+        .map_err(|e| format!("privateKey is neither hex nor valid Base58 WIF: {e}"))?;
+    if decoded.len() != 38 || decoded[0] != 0x80 || decoded[33] != 0x01 {
+        return Err("privateKey WIF must be a 38-byte compressed mainnet key".into());
+    }
+    let checksum = Sha256::digest(Sha256::digest(&decoded[..34]));
+    if decoded[34..] != checksum[..4] {
+        return Err("privateKey WIF checksum mismatch".into());
+    }
+    Ok(decoded[1..33].iter().map(|b| format!("{b:02x}")).collect())
+}
+
+fn verify_solved_api_json(json_text: &str) -> Result<usize, String> {
+    let root: Value = serde_json::from_str(json_text)
+        .map_err(|e| format!("invalid puzzle API JSON: {e}"))?;
+    let puzzles = root.as_array()
+        .ok_or_else(|| "puzzle API response must be a JSON array".to_string())?;
+    let expected_ids: Vec<u16> = (1..=37)
+        .chain(39..=70)
+        .chain((75..=135).step_by(5))
+        .collect();
+    let mut seen = std::collections::HashSet::<u16>::new();
+
+    for item in puzzles {
+        let Some(code) = item.get("code").and_then(Value::as_u64) else { continue; };
+        if code > u16::MAX as u64 { continue; }
+        let puzzle = code as u16;
+        if !expected_ids.contains(&puzzle) { continue; }
+
+        if !seen.insert(puzzle) {
+            return Err(format!("duplicate API record for puzzle {puzzle}"));
+        }
+        let private_key = item.get("privateKey").and_then(Value::as_str)
+            .ok_or_else(|| format!("API record for puzzle {puzzle} has no privateKey"))?;
+        let expected_address = item.get("targetWalletAddress").and_then(Value::as_str)
+            .ok_or_else(|| format!("API record for puzzle {puzzle} has no targetWalletAddress"))?;
+        let secret_hex = secret_hex_from_api(private_key)
+            .map_err(|e| format!("puzzle {puzzle}: {e}"))?;
+        let derived = address_from_secret(&secret_hex)
+            .map_err(|e| format!("puzzle {puzzle}: {e}"))?;
+        if derived != expected_address {
+            return Err(format!(
+                "puzzle {puzzle} address mismatch: derived {derived}, API {expected_address}"
+            ));
+        }
+    }
+
+    let missing: Vec<String> = expected_ids.iter()
+        .filter(|id| !seen.contains(id))
+        .map(|id| id.to_string())
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!("API response missing expected solved puzzles: {}", missing.join(",")));
+    }
+    Ok(seen.len())
+}
+
 async fn health() -> Json<Value> {
     Json(json!({"status":"ok","project":"puzzle71-rust-lab"}))
 }
@@ -89,13 +154,27 @@ fn cli() {
                 Err(e) => { eprintln!("error: {e}"); process::exit(1); }
             }
         }
+        Some("verify-api") => {
+            let Some(path) = args.get(2) else {
+                eprintln!("Usage: puzzle71-rust-lab verify-api <puzzle-all.json>");
+                process::exit(2);
+            };
+            let json_text = fs::read_to_string(path).unwrap_or_else(|e| {
+                eprintln!("cannot read API JSON file: {e}");
+                process::exit(1);
+            });
+            match verify_solved_api_json(&json_text) {
+                Ok(count) => println!("verified_solved_key_address_pairs={count}"),
+                Err(e) => { eprintln!("verification failed: {e}"); process::exit(1); }
+            }
+        }
         Some("range") => {
             println!("target={TARGET_ADDRESS}");
             println!("start_decimal={RANGE_START}");
             println!("end_exclusive_decimal={RANGE_END_EXCLUSIVE}");
             println!("candidate_count={}", RANGE_END_EXCLUSIVE-RANGE_START);
         }
-        _ => eprintln!("Commands: serve (default), range, derive <hex>, verify <hex> [address]"),
+        _ => eprintln!("Commands: serve (default), range, derive <hex>, verify <hex> [address], verify-api <puzzle-all.json>"),
     }
 }
 
