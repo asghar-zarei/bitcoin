@@ -147,6 +147,69 @@ def main(path):
         + ",".join(f"{n}:{weight}" for n, weight in checkpoint_weights)
     )
 
+    # Test a simple affine LCG hypothesis on fixed-width low-bit projections.
+    # Under T_low, every puzzle n >= width+1 exposes the same low-width
+    # projection of its source-wallet scalar. Fit only on puzzles 1..37,
+    # then validate unchanged parameters on the held-out 39..70 sequence.
+    def fit_affine_mod_power_two(rows, width):
+        modulus = 1 << width
+        mask = modulus - 1
+        values = [by_id[n] & mask for n in rows]
+        for i in range(len(values) - 2):
+            delta = (values[i + 1] - values[i]) & mask
+            if delta & 1:
+                multiplier = (
+                    ((values[i + 2] - values[i + 1]) * pow(delta, -1, modulus))
+                    & mask
+                )
+                increment = (values[i + 1] - multiplier * values[i]) & mask
+                return multiplier, increment
+        return None
+
+    for width in (8, 12, 16, 20, 24, 28, 32):
+        train_ids = list(range(width + 1, 38))
+        test_ids = list(range(max(39, width + 1), 71))
+        if len(train_ids) < 3 or len(test_ids) < 3:
+            print(f"affine_lcg_low_{width}_bit=insufficient_samples")
+            continue
+        model = fit_affine_mod_power_two(train_ids, width)
+        if model is None:
+            print(f"affine_lcg_low_{width}_bit=no_invertible_training_triple")
+            continue
+        multiplier, increment = model
+        mask = (1 << width) - 1
+
+        def recurrence_mismatches(ids):
+            values = [by_id[n] & mask for n in ids]
+            return sum(
+                ((multiplier * values[i] + increment) & mask) != values[i + 1]
+                for i in range(len(values) - 1)
+            )
+
+        train_mismatches = recurrence_mismatches(train_ids)
+        test_mismatches = recurrence_mismatches(test_ids)
+        print(
+            f"affine_lcg_low_{width}_bit="
+            f"train_pairs={len(train_ids)-1},train_mismatches={train_mismatches},"
+            f"holdout_pairs={len(test_ids)-1},holdout_mismatches={test_mismatches},"
+            f"holdout_exact={test_mismatches == 0}"
+        )
+
+    # Check whether the observed low-bit source projections are literally
+    # consecutive integers. This is distinct from consecutive HD child indices.
+    for width in (8, 16, 24, 32):
+        mask = (1 << width) - 1
+        ids = list(range(width + 1, 38)) + list(range(max(39, width + 1), 71))
+        deltas = [
+            ((by_id[n + 1] & mask) - (by_id[n] & mask)) & mask
+            for n in ids if n + 1 in by_id and n + 1 == (n + 1)
+        ]
+        plus_one = sum(delta == 1 for delta in deltas)
+        print(
+            f"consecutive_scalar_delta_low_{width}_bit="
+            f"pairs={len(deltas)},delta_plus_one={plus_one}"
+        )
+
     low64 = [key & ((1 << 64) - 1) for _, key in ordered]
     bit_counts = [sum((value >> bit) & 1 for value in low64) for bit in range(64)]
     print("low64_bit_ones_min=" + str(min(bit_counts)))
