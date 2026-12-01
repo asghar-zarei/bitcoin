@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Aggregate statistics for the public solved BTC puzzle keys.
 
+This report is run in CI after the Rust key/address verifier succeeds.
+
 The input JSON is downloaded to an ephemeral CI runner. This script never
 prints or writes private-key values; it emits aggregate diagnostics only.
 """
