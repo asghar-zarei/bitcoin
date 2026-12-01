@@ -55,11 +55,15 @@ Sources:
 
 These are third-party research notes, not primary evidence from the puzzle creator. Their reported experiments have not been independently rerun in this repository.
 
-## Repository readiness check
+## Repository readiness check (updated 2026-12-01)
 
-The current `puzzle71-rust-lab/data/reference_keys.csv` contains only six rows (puzzles 65–70). It is not the full 82-key reference set. The current Rust program validates compressed P2PKH derivation and WIF for those six rows; it does not implement a deterministic-wallet source generator, a mask-transform audit, or a full 82-key cross-check.
+The committed `data/reference_keys.csv` still contains only six rows (puzzles 65–70); the complete private-key set is not stored in the repository.
 
-Therefore it would be incorrect to claim that this repository has reconstructed or eliminated any source wallet family.
+However, CI now downloads the official public solved-puzzle API response to an ephemeral runner and performs an exact compressed-P2PKH key-to-address check for all 82 expected solved puzzle IDs. Both Push and Pull Request runs passed. A separate aggregate-only script computes low-bit residue counts, interval positions, and Hamming-distance diagnostics; it emits no private-key values.
+
+The recomputed metrics are recorded in [full-reference-statistics-1-135.md](full-reference-statistics-1-135.md). These checks establish reference integrity and basic statistical properties, but they do not implement a full deterministic-wallet source-generator comparison or establish the original mask transform.
+
+Therefore it would still be incorrect to claim that this repository has reconstructed or eliminated any source wallet family.
 
 ## Correct next experiment gate
 
