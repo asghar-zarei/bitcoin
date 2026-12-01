@@ -103,8 +103,13 @@ def main(path):
     by_id = dict(ordered)
     adjacent = []
     for n in list(range(1, 37)) + list(range(39, 70)):
-        adjacent.append((by_id[n], by_id[n + 1]))
-    print("adjacent_consecutive_puzzle_hamming_low_n_bits=" + hamming_pairs(adjacent, 1))
+        distance = ((by_id[n] ^ by_id[n + 1]) & ((1 << n) - 1)).bit_count()
+        adjacent.append(distance / n)
+    print(
+        "adjacent_consecutive_puzzle_normalized_hamming="
+        f"count={len(adjacent)},mean={sum(adjacent) / len(adjacent):.8f},"
+        f"min={min(adjacent):.8f},max={max(adjacent):.8f}"
+    )
     checkpoints = [(by_id[n], by_id[n + 5]) for n in range(70, 135, 5)]
     print("checkpoint_hamming_low_64_bits=" + hamming_pairs(checkpoints, 64))
 
