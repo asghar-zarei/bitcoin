@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/puzzle71-generator-seed-audit.yml"
       - "puzzle71-rust-lab/analysis/**"
+      - "puzzle71-rust-lab/scripts/audit_solved_1_70_patterns.py"
+      - "puzzle71-rust-lab/data/seed_scan_keys.csv"
   pull_request:
     paths:
       - ".github/workflows/puzzle71-generator-seed-audit.yml"
@@ -30,6 +32,8 @@ jobs:
       - name: Verify independent solved-key catalog
         working-directory: /tmp/puzzle71-research
         run: ./target/release/puzzle71-research verify
+      - name: Audit solved-key patterns for puzzles 1 through 70
+        run: python3 puzzle71-rust-lab/scripts/audit_solved_1_70_patterns.py puzzle71-rust-lab/data/seed_scan_keys.csv --trials 200000
       - name: Benchmark 32-bit candidate generators
         working-directory: /tmp/puzzle71-research
         run: |
