@@ -28,7 +28,7 @@ For MT19937 and the 32-bit LCG:
 
 For default big-endian packing, seed range `0..10,000,000`:
 - MT19937: approximately 367,390 candidates/second.
-- 32-bit LCG: approximately 887,223 candidates/second.
+- 32-bit LCG: approximately 32 million candidates/second during the exhaustive scan.
 
 ## Dataset boundary: puzzle 38
 
