@@ -113,29 +113,38 @@ def main(path):
     checkpoints = [(by_id[n], by_id[n + 5]) for n in range(70, 135, 5)]
     print("checkpoint_hamming_low_64_bits=" + hamming_pairs(checkpoints, 64))
 
-    # Test the newly proposed fixed Hamming-weight filter without exposing keys.
+    # Audit the proposed fixed 32-one filter across every solved puzzle 1..70.
+    # Count only the n-1 unconstrained low bits; the leading range bit is forced.
+    low_weight_rows = [
+        (n, (by_id[n] & ((1 << (n - 1)) - 1)).bit_count())
+        for n in list(range(1, 38)) + list(range(39, 71))
+    ]
+    low_weights = [weight for _, weight in low_weight_rows]
+    histogram = {}
+    for weight in low_weights:
+        histogram[weight] = histogram.get(weight, 0) + 1
+    print(
+        "puzzles_1_70_low_bit_popcounts="
+        + ",".join(f"{n}:{weight}" for n, weight in low_weight_rows)
+    )
+    print(
+        "puzzles_1_70_low_bit_popcount_summary="
+        f"count={len(low_weights)},mean={sum(low_weights) / len(low_weights):.6f},"
+        f"min={min(low_weights)},max={max(low_weights)},"
+        f"equal_32={sum(weight == 32 for weight in low_weights)}"
+    )
+    print(
+        "puzzles_1_70_low_bit_popcount_histogram="
+        + ",".join(f"{weight}:{histogram[weight]}" for weight in sorted(histogram))
+    )
     checkpoint_ids = list(range(70, 136, 5))
     checkpoint_weights = [
         (n, (by_id[n] & ((1 << (n - 1)) - 1)).bit_count())
         for n in checkpoint_ids
     ]
-    weights = [weight for _, weight in checkpoint_weights]
-    histogram = {}
-    for weight in weights:
-        histogram[weight] = histogram.get(weight, 0) + 1
     print(
         "checkpoint_low_bit_popcounts="
         + ",".join(f"{n}:{weight}" for n, weight in checkpoint_weights)
-    )
-    print(
-        "checkpoint_low_bit_popcount_summary="
-        f"count={len(weights)},mean={sum(weights) / len(weights):.6f},"
-        f"min={min(weights)},max={max(weights)},"
-        f"equal_32={sum(weight == 32 for weight in weights)}"
-    )
-    print(
-        "checkpoint_low_bit_popcount_histogram="
-        + ",".join(f"{weight}:{histogram[weight]}" for weight in sorted(histogram))
     )
 
     low64 = [key & ((1 << 64) - 1) for _, key in ordered]
