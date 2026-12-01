@@ -26,6 +26,7 @@ Using the natural hexadecimal representation of each integer (without fixed-widt
 - No key contains three identical adjacent hex characters.
 - The claim that no key repeats the same adjacent pair is **false**: repeated pairs occur in puzzles #32, #37, #44, #49, #55, #58, #63, #66 and #67.
 - No key contains `66`, `99`, `aa` or `dd`.
+- Across all 256 possible adjacent hex-byte pairs, 229 occur at least once and 27 are absent; there are 569 adjacent-pair positions in the 69 natural-width key strings.
 
 A reproducible Monte Carlo calibration (200,000 simulated 69-key sets, same bit lengths and forced top bit) estimated:
 
@@ -33,7 +34,11 @@ A reproducible Monte Carlo calibration (200,000 simulated 69-key sets, same bit 
 - No `66`, `99`, `aa` or `dd` double anywhere: 0.033%
 - No repeated adjacent pair anywhere: 0.0005%
 
-These are approximate simulation frequencies, not p-values for a pre-registered hypothesis. The digit set was selected after inspecting the keys, so multiple-testing / selection bias applies. The absence is worth recording, but it does not identify a wallet, seed, or derivation algorithm and must not be used as a hard key-search filter without independent evidence.
+These are approximate simulation frequencies, not p-values for a pre-registered hypothesis. The digit set was selected after inspecting the keys, so multiple-testing / selection bias applies. A broader calibration makes this explicit: in 200,000 random 69-key sets with the same bit widths, the mean number of absent adjacent hex pairs was 28.26; 65.1% of simulated sets had at least 27 absent pairs. Thus seeing 27 absent pairs overall is ordinary under this null model. The particular four absent pairs are not independent evidence because they were noticed after inspecting all 256 candidates. They do not identify a wallet, seed, or derivation algorithm and must not be used as a hard key-search filter.
+
+## Multiple-testing check for adjacent hex pairs
+
+The four-pair observation (`66`, `99`, `aa`, `dd`) initially looked rare if those four pairs had been specified before looking at the data. But the search actually inspected all 256 possible byte pairs and then highlighted four absences. Under 200,000 random sets with identical puzzle bit widths, the observed total of 27 absent pairs is unremarkable (mean 28.26; empirical probability of 27 or more absent pairs 65.1%). This corrects the interpretation of the earlier restricted-pair statistic: it is a post-hoc visual coincidence, not a validated structural fingerprint.
 
 ## Low-bit affine recurrence check
 
