@@ -202,7 +202,7 @@ def main(path):
         ids = list(range(width + 1, 38)) + list(range(max(39, width + 1), 71))
         deltas = [
             ((by_id[n + 1] & mask) - (by_id[n] & mask)) & mask
-            for n in ids if n + 1 in by_id and n + 1 == (n + 1)
+            for n in ids if n + 1 in by_id
         ]
         plus_one = sum(delta == 1 for delta in deltas)
         print(
