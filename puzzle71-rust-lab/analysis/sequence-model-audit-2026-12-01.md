@@ -2,7 +2,7 @@
 
 ## Scope and reproducibility
 
-This audit uses the public solved private scalars for puzzle IDs 1–37 and 39–70 (69 records). Puzzle 38 is excluded because it is the test-pool address, not part of the standard solved sequence. The current CI job independently verified all 82 standard solved key/address pairs by deriving their compressed P2PKH addresses from the published keys.
+This audit uses the public solved private scalars for puzzle IDs 1–37 and 39–70 (69 records). Puzzle 38 is excluded because it is the test-pool address, not part of the standard solved sequence. The current CI job independently verified all 82 standard solved key/address pairs by deriving their compressed P2PKH addresses from the published keys. CI run: https://github.com/asghar-zarei/bitcoin/actions/runs/46717878619
 
 The analysis assumes the leading-bit mask interpretation:
 
@@ -20,7 +20,7 @@ for widths 8, 12, 16, 20, 24, 28, and 32 bits.
 
 - Training set: consecutive puzzle IDs `w+1 .. 37`.
 - Holdout set: consecutive puzzle IDs `39 .. 70`.
-- For each width, parameters were derived from the first training triple whose first difference was odd (therefore invertible modulo `2^w)).
+- For each width, parameters were derived from the first training triple whose first difference was odd (therefore invertible modulo `2^w`).
 - The fitted parameters were then kept fixed for all remaining training and holdout pairs.
 - Puzzle 38 was not bridged or used.
 
