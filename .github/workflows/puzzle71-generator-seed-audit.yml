@@ -1,0 +1,50 @@
+name: Puzzle 71 generator seed audit
+
+on:
+  push:
+    branches: [puzzle71-rust-lab]
+    paths:
+      - ".github/workflows/puzzle71-generator-seed-audit.yml"
+      - "puzzle71-rust-lab/analysis/**"
+  workflow_dispatch:
+
+jobs:
+  seed-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Fetch independent generator research engine
+        run: git clone --depth 1 https://github.com/YasharImandar/puzzle71-research.git /tmp/puzzle71-research
+      - name: Build optimized research engine
+        working-directory: /tmp/puzzle71-research
+        run: cargo build --release
+      - name: Verify independent solved-key catalog
+        working-directory: /tmp/puzzle71-research
+        run: ./target/release/puzzle71-research verify
+      - name: Benchmark 32-bit candidate generators
+        working-directory: /tmp/puzzle71-research
+        run: |
+          ./target/release/puzzle71-research bench --model mt19937 --candidates 500000 --threads 0
+          ./target/release/puzzle71-research bench --model lcg32 --candidates 500000 --threads 0
+      - name: Bounded scan of all eight generator families
+        working-directory: /tmp/puzzle71-research
+        run: |
+          ./target/release/puzzle71-research search --all-models --start 0 --count 1000000 --threads 0 --checkpoint /tmp/all-models.json
+      - name: Expand MT19937 and LCG32 scans to ten million seeds
+        working-directory: /tmp/puzzle71-research
+        run: |
+          ./target/release/puzzle71-research search --model mt19937 --start 0 --count 10000000 --threads 0 --checkpoint /tmp/mt19937-10m.json
+          ./target/release/puzzle71-research search --model lcg32 --start 0 --count 10000000 --threads 0 --checkpoint /tmp/lcg32-10m.json
+      - name: Test alternate byte packing and child index conventions
+        working-directory: /tmp/puzzle71-research
+        run: |
+          set -e
+          for model in mt19937 lcg32; do
+            for packing in le be-reversed le-reversed; do
+              for index in 0 1; do
+                ./target/release/puzzle71-research search --model "$model" --packing "$packing" --index-base "$index" --start 0 --count 1000000 --threads 0
+              done
+            done
+          done
