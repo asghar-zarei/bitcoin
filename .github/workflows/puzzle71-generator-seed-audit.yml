@@ -49,6 +49,13 @@ jobs:
         run: |
           g++ -O3 -march=native -std=c++20 scripts/scan_lcg32_seed_space.cpp -o /tmp/scan-lcg32
           /tmp/scan-lcg32 data/seed_scan_keys.csv 0 4294967296 0
+      - name: Scan HMAC-SHA256 numeric seed encodings
+        working-directory: puzzle71-rust-lab
+        run: |
+          g++ -O3 -march=native -std=c++20 scripts/scan_hmac_seed_prefix.cpp -lcrypto -o /tmp/scan-hmac
+          for variant in v1-decimal v1-hex8 v2-decimal v2-hex8 v1-hex64 v2-hex64; do
+            /tmp/scan-hmac data/seed_scan_keys.csv 10000000 "$variant"
+          done
       - name: Test alternate byte packing and stream offsets
         working-directory: /tmp/puzzle71-research
         run: |
