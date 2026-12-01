@@ -23,4 +23,6 @@ jobs:
         run: curl --fail --silent --show-error --retry 3 --retry-delay 2 https://btcpuzzle.info/api/puzzle/all --output /tmp/btcpuzzle-puzzle-all.json
       - name: Verify all published solved key/address pairs without storing keys
         run: cargo run --quiet -- verify-api /tmp/btcpuzzle-puzzle-all.json
+      - name: Compute aggregate reference-key statistics
+        run: python3 scripts/reference_stats.py /tmp/btcpuzzle-puzzle-all.json
       - run: cargo test --all-targets
