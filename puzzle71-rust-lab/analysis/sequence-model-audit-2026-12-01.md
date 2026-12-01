@@ -74,6 +74,14 @@ References:
 - 2-byte variant: https://github.com/DOGEDASH/puzzle-generator/blob/main/src/deterministic_wallet.cpp
 - 4-byte variant: https://github.com/DOGEDASH/puzzle-generator/blob/main/src/deterministic_wallet_v2.cpp
 
+## BIP39/BIP32 seed-search attempt found
+
+A separate public script, `iceland2k14/btc_words/seed_puzzle.py`, tries random 128-bit BIP39 mnemonics, converts them with PBKDF2-HMAC-SHA512, derives BIP32 children on `m/44'/0'/0'/0/(n-1)`, and applies a low-bit mask. It checks a small known-key set for puzzles 20–30 while generating random mnemonics.
+
+This is evidence that the BIP39/BIP32 family has been explored by the community, not evidence that the puzzle creator used that path. The script does not disclose a successful mnemonic; random 128-bit entropy search is not a practical way to recover the creator's seed.
+
+Reference: https://github.com/iceland2k14/btc_words/blob/main/seed_puzzle.py
+
 ## Conclusion and next gate
 
 1. Reject the fixed-32-one rule as a generator law.
