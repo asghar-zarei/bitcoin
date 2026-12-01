@@ -28,13 +28,20 @@ The CSV contains only puzzle number, public P2PKH address, source URL, and statu
 
 ## CI verification
 
-GitHub Actions run #65 completed successfully:
+Initial Rust checks passed in GitHub Actions run #65:
 - Run: https://github.com/asghar-zarei/bitcoin/actions/runs/46352373481
 - Commit: `e907ea15d2896dd6e740be470d5ea8f3c9a3794a`
-- Job: `check`
-- Step `cargo test --all-targets`: completed with conclusion `success`.
+- `cargo test --all-targets`: success.
 
-This confirms that the Rust tests present at that commit passed. In particular, the six private-key/address/WIF rows in `reference_keys.csv` passed the Rust derivation checks, and the 82-row address-only dataset passed its format/checksum test.
+The stronger API-backed verification was then added and passed in both Push and Pull Request workflows:
+- Push run: https://github.com/asghar-zarei/bitcoin/actions/runs/46624874487
+- Pull Request run: https://github.com/asghar-zarei/bitcoin/actions/runs/46624887380
+- Commit: `b8889fdf7b3d2dbeae55784e0b3d4febaecbfe0c`
+- Steps `Fetch public solved-puzzle records`, `Verify all published solved key/address pairs without storing keys`, and `cargo test --all-targets`: all completed with conclusion `success`.
+
+The API-backed verifier checks the 82 expected solved puzzle IDs (1–37, 39–70, and 75, 80, ..., 135). For each record it reads the published private key in HEX or compressed mainnet WIF form, derives the compressed P2PKH address, and requires an exact match with `targetWalletAddress`. It fails on missing/duplicate expected records, absent private keys or addresses, invalid WIF checksums, invalid secret scalars, or address mismatches. The workflow downloads the public API response to the ephemeral runner filesystem; the private-key values are not committed to the repository or written into the audit report.
+
+Thus, at commit `b8889fdf`, CI successfully verified all 82 published key-to-address pairs and passed the Rust test suite. This is stronger than the address-only Base58Check test and supersedes the earlier limitation that only six key/address pairs were checked locally.
 
 ## Source
 
