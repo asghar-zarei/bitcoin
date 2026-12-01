@@ -113,6 +113,31 @@ def main(path):
     checkpoints = [(by_id[n], by_id[n + 5]) for n in range(70, 135, 5)]
     print("checkpoint_hamming_low_64_bits=" + hamming_pairs(checkpoints, 64))
 
+    # Test the newly proposed fixed Hamming-weight filter without exposing keys.
+    checkpoint_ids = list(range(70, 136, 5))
+    checkpoint_weights = [
+        (n, (by_id[n] & ((1 << (n - 1)) - 1)).bit_count())
+        for n in checkpoint_ids
+    ]
+    weights = [weight for _, weight in checkpoint_weights]
+    histogram = {}
+    for weight in weights:
+        histogram[weight] = histogram.get(weight, 0) + 1
+    print(
+        "checkpoint_low_bit_popcounts="
+        + ",".join(f"{n}:{weight}" for n, weight in checkpoint_weights)
+    )
+    print(
+        "checkpoint_low_bit_popcount_summary="
+        f"count={len(weights)},mean={sum(weights) / len(weights):.6f},"
+        f"min={min(weights)},max={max(weights)},"
+        f"equal_32={sum(weight == 32 for weight in weights)}"
+    )
+    print(
+        "checkpoint_low_bit_popcount_histogram="
+        + ",".join(f"{weight}:{histogram[weight]}" for weight in sorted(histogram))
+    )
+
     low64 = [key & ((1 << 64) - 1) for _, key in ordered]
     bit_counts = [sum((value >> bit) & 1 for value in low64) for bit in range(64)]
     print("low64_bit_ones_min=" + str(min(bit_counts)))
