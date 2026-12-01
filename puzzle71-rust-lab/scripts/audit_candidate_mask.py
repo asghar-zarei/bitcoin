@@ -103,10 +103,11 @@ def main():
         source_map = candidate_doc.get("source_keys") if isinstance(candidate_doc, dict) else None
         if not isinstance(source_map, dict):
             raise ValueError("candidate JSON must contain a source_keys object")
-        candidate_ids = {int(k) for k in source_map}
-        if candidate_ids != set(EXPECTED_IDS):
-            missing = sorted(set(EXPECTED_IDS) - candidate_ids)
-            extra = sorted(candidate_ids - set(EXPECTED_IDS))
+        expected_string_ids = {str(p) for p in EXPECTED_IDS}
+        candidate_string_ids = set(source_map)
+        if candidate_string_ids != expected_string_ids:
+            missing = sorted(expected_string_ids - candidate_string_ids, key=int)
+            extra = sorted(candidate_string_ids - expected_string_ids)
             raise ValueError(f"candidate IDs must exactly match solved references; missing={missing}, extra={extra}")
         source = {p: parse_scalar(source_map[str(p)], f"candidate puzzle {p}") for p in EXPECTED_IDS}
 
