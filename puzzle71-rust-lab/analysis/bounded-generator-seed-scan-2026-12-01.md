@@ -30,6 +30,31 @@ For default big-endian packing, seed range `0..10,000,000`:
 - MT19937: approximately 367,390 candidates/second.
 - 32-bit LCG: approximately 32 million candidates/second during the exhaustive scan.
 
+## HMAC-SHA256 deterministic-wallet candidate
+
+Inspected the public `DOGEDASH/puzzle-generator` implementation. Its two variants use:
+- v1: HMAC-SHA256 with the literal seed argument as the HMAC key and a 2-byte big-endian puzzle index starting at 1.
+- v2: HMAC-SHA256 with either SHA256(passphrase) or a decoded 32-byte hexadecimal seed as key, and a 4-byte big-endian puzzle index starting at 1.
+
+I tested six numeric seed encodings over `0..10,000,000` (10 million candidates each, 60 million total), comparing the masked low bits against the 80-record catalog through puzzle #125:
+
+| HMAC variant | Seed encoding | Index width | Candidates | Matches |
+|---|---|---:|---:|---:|
+| v1 | decimal ASCII | 2 bytes | 10,000,000 | 0 |
+| v1 | 8-digit hex ASCII | 2 bytes | 10,000,000 | 0 |
+| v1 | 64-digit zero-padded hex ASCII | 2 bytes | 10,000,000 | 0 |
+| v2 | decimal passphrase, SHA256-hashed | 4 bytes | 10,000,000 | 0 |
+| v2 | 8-digit hex passphrase, SHA256-hashed | 4 bytes | 10,000,000 | 0 |
+| v2 | 64-digit hex decoded to 32 raw bytes | 4 bytes | 10,000,000 | 0 |
+
+I also tested the literal strings `SatoshiNakamotoPuzzle`, `SatoshiNakamotoPuzzle71`, `satoshi_rising`, `saatoshi_rising`, `BitcoinPuzzle`, and `bitcoinpuzzle` under the v1 and v2 layouts; none matched the reference cascade.
+
+This does **not** rule out HMAC-SHA256 with a different high-entropy seed or an untested seed representation. The numeric prefix is bounded, not a full 32-bit HMAC-key search.
+
+Reproducible source added: `puzzle71-rust-lab/scripts/scan_hmac_seed_prefix.cpp`.
+
+Reference implementation inspected: https://github.com/DOGEDASH/puzzle-generator/blob/main/src/deterministic_wallet.cpp and https://github.com/DOGEDASH/puzzle-generator/blob/main/src/deterministic_wallet_v2.cpp
+
 ## Dataset boundary: puzzle 38
 
 The third-party catalog used for this experiment includes puzzle #38, but #38 is explicitly labeled a **test pool** on the public puzzle catalog, not a standard member of the sequential puzzle series. Its key is public and valid for testing address derivation, but it was excluded from the sequential-wallet cascade to avoid imposing a non-sequence constraint. The exhaustive scan itself used puzzles 1–37, 39–70, plus checkpoints 75, 80, ..., 115 (78 records). After the scan, public checkpoints #120 and #125 were added to the repository's scanner CSV, bringing the reproducible catalog to 80 records. Since the full 32-bit LCG scan found no seed matching the weaker 78-record filter, no seed can match the strengthened 80-record filter either. Checkpoints #130 and #135 are not included in this u128-based scanner because their free-bit widths exceed 128.
