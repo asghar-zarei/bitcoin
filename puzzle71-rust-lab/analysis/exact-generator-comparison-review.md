@@ -54,9 +54,11 @@ This comparison does not reveal the actual generator, seed, root, index mapping,
 
 The external dossier's research closure is explicitly pending new primary evidence. It lists meaningful reopening evidence such as a creator-linked wallet backup, MPK/xpub/root/chaincode, dated source code for the exact mask, an authenticated technical creator message, or an artifact tying a generator and seed material to puzzle addresses.
 
-## Local repository limitation
+## Local repository limitation (updated 2026-12-01)
 
-The local lab's reference CSV still contains only puzzles 65–70. It cannot independently reproduce an 82-key exact-generator experiment. No claim is made here that the external Monte Carlo was rerun locally.
+The committed `data/reference_keys.csv` still contains only puzzles 65–70. The lab now uses an ephemeral CI download of the public puzzle API to verify all 82 solved key/address pairs and calculate aggregate statistics; it does not persist the other private keys.
+
+This API-backed verification is not an exact-generator model comparison. No Casascius, Electrum, Armory, BIP32, or other candidate source generator has yet been run against the 82 actual reference scalars in this repository. No claim is made here that the external Monte Carlo was rerun locally.
 
 ## Sources
 
