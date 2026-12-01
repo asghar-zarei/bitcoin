@@ -90,3 +90,8 @@ Reference: https://github.com/iceland2k14/btc_words/blob/main/seed_puzzle.py
 4. Do not run blind seed/passphrase brute force. Without a credible seed source, this is not a tractable search.
 5. Any future seed/generator candidate must reproduce every available solved scalar exactly under one fixed index convention and mask. Address-prefix or partial matches are not acceptance criteria.
 6. Puzzle 71 remains unsolved; this audit has not found its private key.
+
+
+## Independent seed scan automation
+
+Added `.github/workflows/puzzle71-generator-seed-audit.yml` to build the independent YasharImandar research engine, verify its catalog, benchmark MT19937/LCG32, scan the first million seeds for all eight model families, extend MT19937 and LCG32 to ten million seeds, and test alternate byte-packing and child-index conventions. This is a bounded candidate search, not a full 32-bit exhaustion and not evidence of a match until CI logs confirm the results.
