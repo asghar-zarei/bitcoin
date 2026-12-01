@@ -57,3 +57,18 @@ python3 puzzle71-rust-lab/scripts/audit_solved_1_70_patterns.py puzzle71-rust-la
 ```
 
 The script uses a fixed Monte Carlo seed (`20261201`) and defaults to 200,000 trials. Increase `--trials` for a tighter calibration.
+
+
+## Follow-up tests (same 69-key dataset)
+
+Additional checks were run after the initial report:
+
+- Spearman correlation between puzzle number and normalized interval position: rho = 0.188, p = 0.123. This is not statistically significant at the conventional 0.05 level.
+- Pearson lag-1 correlation between normalized positions of consecutive puzzle keys: r = 0.0295. No visible adjacent-position persistence.
+- Hex digit frequency across the 638-character aggregate: chi-square = 19.55, p = 0.190 (16 categories, uniform-frequency reference). No significant aggregate digit-frequency deviation was detected.
+- Across the 69 natural-width hexadecimal strings, 27 of 256 possible adjacent hex pairs were absent. In 20,000 simulations drawing independent uniform keys from the same puzzle-specific intervals, the mean number of absent pairs was 28.23; 64.945% of simulated sets had at least 27 absent pairs. Thus the absence of 27 pairs is ordinary under this simple random-key null model. In particular, the four pairs 66, 99, aa, dd are not independently compelling evidence of a generator rule.
+- The six available WIFs for puzzles 65–70 share their first 33 Base58 characters. This is explained by WIF serialization: the compressed-mainnet WIF encodes the 0x80 version, a 32-byte zero-padded private scalar, the 0x01 compression marker, and a checksum. Since these private scalars are only 65–70 bits, their many leading zero bytes create a long shared Base58 prefix. This is an encoding consequence of the puzzle's small keyspace, not evidence of a shared wallet seed.
+
+### Updated interpretation
+
+The additional tests do not reveal a statistically persuasive relation between puzzle index and normalized key position, nor a non-uniform aggregate hex-digit distribution. The previously highlighted missing bigrams are consistent with random keys of the same bit lengths. The shared WIF prefix is explained by standard serialization. At present, none of these observations justifies a candidate-key filter or a deterministic recurrence.
