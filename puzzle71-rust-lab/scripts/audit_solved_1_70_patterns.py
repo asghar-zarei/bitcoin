@@ -105,16 +105,26 @@ def main():
     # widths, one forced high bit, and independent uniform lower bits.
     rng = random.Random(20261201)
     any_triple = any_restricted = any_repeat = 0
+    absent_pair_counts = []
     for _ in range(args.trials):
         trial = [(1 << (n-1)) | rng.getrandbits(n-1) for n in ids]
         ss = [format(k, "x") for k in trial]
         any_triple += any(has_triple(s) for s in ss)
         any_restricted += any(restricted_double(s) for s in ss)
         any_repeat += any(repeated_pair(s) for s in ss)
+        observed_pairs = {s[i:i+2] for s in ss for i in range(len(s)-1)}
+        absent_pair_counts.append(256 - len(observed_pairs))
     print(f"monte_carlo_trials={args.trials};seed=20261201")
     print(f"p_no_triple_estimate={1-any_triple/args.trials:.8f}")
     print(f"p_no_restricted_double_estimate={1-any_restricted/args.trials:.8f}")
     print(f"p_no_repeated_pair_estimate={1-any_repeat/args.trials:.8f}")
+    observed_pair_set = {s[i:i+2] for s in strings for i in range(len(s)-1)}
+    observed_absent = 256 - len(observed_pair_set)
+    tail = sum(x >= observed_absent for x in absent_pair_counts) / args.trials
+    print(f"distinct_hex_pairs_observed={len(observed_pair_set)}/256")
+    print(f"absent_hex_pair_count_observed={observed_absent}")
+    print(f"random_absent_pair_count_mean={sum(absent_pair_counts)/args.trials:.6f}")
+    print(f"p_random_absent_pairs_ge_observed={tail:.8f}")
     print("warning=post-hoc visual filters are not validated search constraints")
 
 if __name__ == "__main__":
