@@ -46,7 +46,7 @@ For widths 4, 8, 12, 16, 20, 24, 28 and 32, an affine recurrence modulo `2^w` wa
 
 ## Conclusion
 
-The checked data supports the puzzle's stated interval construction, but does not reveal a usable recurrence or a deterministic-wallet seed. The most concrete new observation is the absence of the four restricted doubled hex digits, while another forum filter claim (no repeated pairs) is directly contradicted by nine keys. Treat all post-hoc text-pattern filters as exploratory only.
+The checked data supports the puzzle's stated interval construction, but does not reveal a usable recurrence or a deterministic-wallet seed. The absence of selected doubled hex digits is not unusual when calibrated against random keys of the same bit lengths (see follow-up tests). The forum filter claim that no key repeats an adjacent pair is directly contradicted by nine keys. Treat post-hoc text-pattern filters as exploratory only.
 
 ## Reproduction
 
