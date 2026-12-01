@@ -19,4 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Fetch public solved-puzzle records
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 2 https://btcpuzzle.info/api/puzzle/all --output /tmp/btcpuzzle-puzzle-all.json
+      - name: Verify all published solved key/address pairs without storing keys
+        run: cargo run --quiet -- verify-api /tmp/btcpuzzle-puzzle-all.json
       - run: cargo test --all-targets
