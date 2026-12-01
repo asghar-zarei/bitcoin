@@ -23,7 +23,7 @@ jobs:
         run: git clone --depth 1 https://github.com/YasharImandar/puzzle71-research.git /tmp/puzzle71-research
       - name: Exclude puzzle 38 test-pool key from the sequential-wallet dataset
         working-directory: /tmp/puzzle71-research
-        run: sed -i '/^38,/d' data/known_keys.csv
+        run: cp "$GITHUB_WORKSPACE/puzzle71-rust-lab/data/seed_scan_keys.csv" data/known_keys.csv
       - name: Build optimized research engine
         working-directory: /tmp/puzzle71-research
         run: cargo build --release
