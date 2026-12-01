@@ -1,0 +1,74 @@
+name: Puzzle 71 generator seed audit
+
+on:
+  push:
+    branches: [puzzle71-rust-lab]
+    paths:
+      - ".github/workflows/puzzle71-generator-seed-audit.yml"
+      - "puzzle71-rust-lab/analysis/**"
+      - "puzzle71-rust-lab/scripts/audit_solved_1_70_patterns.py"
+      - "puzzle71-rust-lab/data/seed_scan_keys.csv"
+  pull_request:
+    paths:
+      - ".github/workflows/puzzle71-generator-seed-audit.yml"
+      - "puzzle71-rust-lab/analysis/**"
+  workflow_dispatch:
+
+jobs:
+  seed-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Fetch independent generator research engine
+        run: git clone --depth 1 https://github.com/YasharImandar/puzzle71-research.git /tmp/puzzle71-research
+      - name: Exclude puzzle 38 test-pool key from the sequential-wallet dataset
+        working-directory: /tmp/puzzle71-research
+        run: cp "$GITHUB_WORKSPACE/puzzle71-rust-lab/data/seed_scan_keys.csv" data/known_keys.csv
+      - name: Build optimized research engine
+        working-directory: /tmp/puzzle71-research
+        run: cargo build --release
+      - name: Verify independent solved-key catalog
+        working-directory: /tmp/puzzle71-research
+        run: ./target/release/puzzle71-research verify
+      - name: Audit solved-key patterns for puzzles 1 through 70
+        run: python3 puzzle71-rust-lab/scripts/audit_solved_1_70_patterns.py puzzle71-rust-lab/data/seed_scan_keys.csv --trials 200000
+      - name: Benchmark 32-bit candidate generators
+        working-directory: /tmp/puzzle71-research
+        run: |
+          ./target/release/puzzle71-research bench --model mt19937 --candidates 500000 --threads 0
+          ./target/release/puzzle71-research bench --model lcg32 --candidates 500000 --threads 0
+      - name: Bounded scan of all eight generator families
+        working-directory: /tmp/puzzle71-research
+        run: |
+          ./target/release/puzzle71-research search --all-models --start 0 --count 1000000 --threads 0 --checkpoint /tmp/all-models.json
+      - name: Expand MT19937 and LCG32 scans to ten million seeds
+        working-directory: /tmp/puzzle71-research
+        run: |
+          ./target/release/puzzle71-research search --model mt19937 --start 0 --count 10000000 --threads 0 --checkpoint /tmp/mt19937-10m.json
+          ./target/release/puzzle71-research search --model lcg32 --start 0 --count 10000000 --threads 0 --checkpoint /tmp/lcg32-10m.json
+      - name: Exhaust the complete 32-bit LCG seed space with the local scanner
+        working-directory: puzzle71-rust-lab
+        run: |
+          g++ -O3 -march=native -std=c++20 scripts/scan_lcg32_seed_space.cpp -o /tmp/scan-lcg32
+          /tmp/scan-lcg32 data/seed_scan_keys.csv 0 4294967296 0
+      - name: Scan HMAC-SHA256 numeric seed encodings
+        working-directory: puzzle71-rust-lab
+        run: |
+          g++ -O3 -march=native -std=c++20 scripts/scan_hmac_seed_prefix.cpp -lcrypto -o /tmp/scan-hmac
+          for variant in v1-decimal v1-hex8 v2-decimal v2-hex8 v1-hex64 v2-hex64; do
+            /tmp/scan-hmac data/seed_scan_keys.csv 10000000 "$variant"
+          done
+      - name: Test alternate byte packing and stream offsets
+        working-directory: /tmp/puzzle71-research
+        run: |
+          set -e
+          for model in mt19937 lcg32; do
+            for packing in le be-reversed le-reversed; do
+              ./target/release/puzzle71-research search --model "$model" --packing "$packing" --start 0 --count 1000000 --threads 0
+            done
+            for skip in 0 1 2 3 4 5 6 7 8 9 10; do
+              ./target/release/puzzle71-research search --model "$model" --skip "$skip" --start 0 --count 1000000 --threads 0
+            done
+          done

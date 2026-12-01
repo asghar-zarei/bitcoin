@@ -1,0 +1,32 @@
+name: Puzzle 71 Rust checks
+
+on:
+  push:
+    branches: [puzzle71-rust-lab]
+    paths:
+      - "puzzle71-rust-lab/**"
+      - ".github/workflows/puzzle71-rust-lab.yml"
+  pull_request:
+    paths:
+      - "puzzle71-rust-lab/**"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: puzzle71-rust-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Fetch public solved-puzzle records
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 2 https://btcpuzzle.info/api/puzzle/all --output /tmp/btcpuzzle-puzzle-all.json
+      - name: Verify all published solved key/address pairs without storing keys
+        run: cargo run --quiet -- verify-api /tmp/btcpuzzle-puzzle-all.json
+      - name: Syntax-check local candidate mask auditor
+        run: python3 -m py_compile scripts/audit_candidate_mask.py
+      - name: Test candidate mask transforms and reference set
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Compute aggregate reference-key statistics
+        run: python3 scripts/reference_stats.py /tmp/btcpuzzle-puzzle-all.json
+      - run: cargo test --all-targets
