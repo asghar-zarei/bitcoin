@@ -8,14 +8,17 @@ statistics; it does not search for or derive any unsolved key.
 import argparse
 import csv
 import random
-from collections import Counter
-
 def has_triple(s):
     return any(s[i] == s[i+1] == s[i+2] for i in range(len(s)-2))
 
 def repeated_pair(s):
-    pairs = [s[i:i+2] for i in range(len(s)-1)]
-    return any(pairs.count(p) > 1 for p in set(pairs))
+    seen = set()
+    for i in range(len(s)-1):
+        pair = s[i:i+2]
+        if pair in seen:
+            return True
+        seen.add(pair)
+    return False
 
 def restricted_double(s):
     return any(s[i] == s[i+1] and s[i] in "69ad" for i in range(len(s)-1))
@@ -66,6 +69,37 @@ def main():
     print("hex_triple_puzzles=" + (",".join(map(str, triples)) if triples else "none"))
     print("repeated_same_pair_puzzles=" + (",".join(map(str, repeats)) if repeats else "none"))
     print("restricted_66_99_aa_dd_puzzles=" + (",".join(map(str, restricted)) if restricted else "none"))
+
+    # Fit affine recurrences on #1..#37 and validate on #39..#70.
+    by_id = rows
+    def fit_affine(train_ids, width):
+        modulus = 1 << width
+        mask = modulus - 1
+        vals = [by_id[n] & mask for n in train_ids]
+        for i in range(len(vals)-2):
+            delta = (vals[i+1] - vals[i]) & mask
+            if delta & 1:
+                a = ((vals[i+2] - vals[i+1]) * pow(delta, -1, modulus)) & mask
+                b = (vals[i+1] - a * vals[i]) & mask
+                return a, b
+        return None
+    for width in (4, 8, 12, 16, 20, 24, 28, 32):
+        train = list(range(width+1, 38))
+        test = list(range(max(39, width+1), 71))
+        if len(train) < 3 or len(test) < 3:
+            continue
+        model = fit_affine(train, width)
+        if model is None:
+            print(f"affine_low_{width}_bit=no_invertible_training_triple")
+            continue
+        a, b = model
+        mask = (1 << width) - 1
+        def mismatches(seq):
+            vals = [by_id[n] & mask for n in seq]
+            return sum(((a*vals[i] + b) & mask) != vals[i+1]
+                       for i in range(len(vals)-1))
+        print(f"affine_low_{width}_bit=train={mismatches(train)}/{len(train)-1};"
+              f"holdout={mismatches(test)}/{len(test)-1}")
 
     # Post-hoc pattern calibration: random keys with exactly the same bit
     # widths, one forced high bit, and independent uniform lower bits.
