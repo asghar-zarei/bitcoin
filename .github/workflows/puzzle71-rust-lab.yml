@@ -25,6 +25,8 @@ jobs:
         run: cargo run --quiet -- verify-api /tmp/btcpuzzle-puzzle-all.json
       - name: Syntax-check local candidate mask auditor
         run: python3 -m py_compile scripts/audit_candidate_mask.py
+      - name: Test candidate mask transforms and reference set
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Compute aggregate reference-key statistics
         run: python3 scripts/reference_stats.py /tmp/btcpuzzle-puzzle-all.json
       - run: cargo test --all-targets
