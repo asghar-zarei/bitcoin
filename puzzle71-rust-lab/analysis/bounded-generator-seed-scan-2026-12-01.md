@@ -32,7 +32,7 @@ For default big-endian packing, seed range `0..10,000,000`:
 
 ## Dataset boundary: puzzle 38
 
-The third-party catalog used for this experiment includes puzzle #38, but #38 is explicitly labeled a **test pool** on the public puzzle catalog, not a standard member of the sequential puzzle series. Its key is public and valid for testing address derivation, but it was excluded from the sequential-wallet cascade to avoid imposing a non-sequence constraint. The scan used puzzles 1–37, 39–70, plus published checkpoint keys 75, 80, ..., 115 (78 records).
+The third-party catalog used for this experiment includes puzzle #38, but #38 is explicitly labeled a **test pool** on the public puzzle catalog, not a standard member of the sequential puzzle series. Its key is public and valid for testing address derivation, but it was excluded from the sequential-wallet cascade to avoid imposing a non-sequence constraint. The exhaustive scan itself used puzzles 1–37, 39–70, plus checkpoints 75, 80, ..., 115 (78 records). After the scan, public checkpoints #120 and #125 were added to the repository's scanner CSV, bringing the reproducible catalog to 80 records. Since the full 32-bit LCG scan found no seed matching the weaker 78-record filter, no seed can match the strengthened 80-record filter either. Checkpoints #130 and #135 are not included in this u128-based scanner because their free-bit widths exceed 128.
 
 ## Interpretation and limits
 
@@ -52,6 +52,6 @@ The third-party catalog used for this experiment includes puzzle #38, but #38 is
 
 ## Reproducible scanner added to the user's repository
 
-- Reference data: `puzzle71-rust-lab/data/seed_scan_keys.csv` (78 public sequence records; excludes the #38 test pool).
+- Reference data: `puzzle71-rust-lab/data/seed_scan_keys.csv` (80 public sequence/checkpoint records through #125; excludes the #38 test pool).
 - C++ scanner: `puzzle71-rust-lab/scripts/scan_lcg32_seed_space.cpp`.
 - GitHub Actions workflow: `.github/workflows/puzzle71-generator-seed-audit.yml` builds the independent Rust engine and includes a full 32-bit LCG scan.
