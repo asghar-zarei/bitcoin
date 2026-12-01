@@ -93,7 +93,7 @@ static bool matches_catalog(uint32_t seed, const std::vector<KnownKey>& keys,
 
 int main(int argc, char** argv) {
     try {
-        if (argc < 3 || argc > 4) {
+        if (argc < 4 || argc > 5) {
             std::cerr << "usage: scan_lcg32_seed_space <reference.csv> <start> <count> [skip]\n";
             return 2;
         }
