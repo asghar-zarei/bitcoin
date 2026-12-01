@@ -6,7 +6,7 @@ This audit uses the public solved private scalars for puzzle IDs 1â€“37 and 39â€
 
 The analysis assumes the leading-bit mask interpretation:
 
-`P_n = 2^{n-1} | (K_n \& (2^{n-1}-1))`
+`P_n = 2^{n-1} | (K_n & (2^{n-1}-1))`
 
 For any fixed width `w`, every puzzle with `n >= w+1` exposes the same low-`w` projection of its source scalar `K_n`.
 
